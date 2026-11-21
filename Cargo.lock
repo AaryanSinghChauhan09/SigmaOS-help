@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "SigmaOS-arch-help"
+name = "sigmaos-help"
 version = "0.1.0"

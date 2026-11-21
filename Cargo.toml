@@ -1,10 +1,10 @@
 [package]
-name = "SigmaOS-arch-help"
+name = "sigmaos-help"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "SigmaOS arch-help component"
+description = "SigmaOS help component"
 
 [lib]
-name = "arch_help"
+name = "sigmaos_help"
 path = "src/lib.rs"

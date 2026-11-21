@@ -1,5 +1,5 @@
 [component]
-name = "SigmaOS-arch-help"
+name = "SigmaOS-help"
 tier = 2
 stability = "beta"
 language = "rust"

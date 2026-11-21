@@ -1,4 +1,4 @@
-# SigmaOS-arch-help
+# SigmaOS-help
 
 Help center for SigmaOS inspired by Arch Linux
 
