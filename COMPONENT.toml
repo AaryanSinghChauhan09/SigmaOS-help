@@ -3,7 +3,7 @@ name = "SigmaOS-help"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "Help center for SigmaOS inspired by Arch Linux"
+description = "Help center for SigmaOS SigmaOS-native component"
 upstream = []
 
 [contract]

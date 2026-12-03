@@ -1,6 +1,6 @@
 # SigmaOS-help
 
-Help center for SigmaOS inspired by Arch Linux
+Help center for SigmaOS SigmaOS-native component
 
 - **Category:** System Services
 - **Engine:** support_system
