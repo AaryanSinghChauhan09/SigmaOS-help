@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-help — system help-content index.
 //!
 //! Inventories /usr/share/help/<locale>/<pkg>/ (GNOME/yelp docbook

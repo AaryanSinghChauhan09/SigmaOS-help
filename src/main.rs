@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 use sigmaos_help::*;
 use std::path::Path;
 
