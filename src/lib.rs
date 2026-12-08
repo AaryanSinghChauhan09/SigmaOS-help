@@ -1,240 +1,170 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-//! SigmaOS-help: arch help component model.
+//! SigmaOS-help — system help-content index.
 //!
-//! Real implementation: helps, events, validation, deterministic storage.
-//! Replaces the placeholder stub.
+//! Inventories /usr/share/help/<locale>/<pkg>/ (GNOME/yelp docbook
+//! help), man pages, and info files; reports coverage per locale
+//! and per package.
 
 use std::collections::BTreeMap;
-use std::fmt;
+use std::path::Path;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Help {
-    pub id: String,
+/// One help package entry.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HelpPkg {
     pub name: String,
-    pub kind: String,
-    pub detail: String,
+    pub locale: String,
+    pub has_index: bool,
+    pub title: Option<String>,
+    pub files: usize,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Event {
-    pub id: String,
-    pub subject: String,
-    pub detail: String,
-    pub timestamp: u64,
-}
-
-#[derive(Debug)]
-pub enum ArchHelpError {
-    EmptyHelpName,
-    DuplicateHelp(String),
-    EmptyEventSubject,
-    Io(std::io::Error),
-    CorruptLine(usize),
-}
-
-impl fmt::Display for ArchHelpError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::EmptyHelpName => write!(f, "help name must not be empty"),
-            Self::DuplicateHelp(id) => write!(f, "duplicate help {:?}", id),
-            Self::EmptyEventSubject => write!(f, "event subject must not be empty"),
-            Self::Io(e) => write!(f, "io error: {e}"),
-            Self::CorruptLine(n) => write!(f, "corrupt store line {n}"),
-        }
+/// Extract <title>...</title> text from docbook-ish XML (first match).
+pub fn extract_title(xml: &str) -> Option<String> {
+    let start = xml.find("<title>")? + 7;
+    let end = xml[start..].find("</title>")? + start;
+    let t = xml[start..end].trim();
+    if t.is_empty() {
+        None
+    } else {
+        Some(t.to_string())
     }
 }
 
-impl std::error::Error for ArchHelpError {}
-
-pub struct ArchHelp {
-    pub name: String,
-    helps: BTreeMap<String, Help>,
-    events: BTreeMap<String, Event>,
+/// Scan a locale dir for help packages.
+pub fn scan_locale(dir: &Path, locale: &str) -> Vec<HelpPkg> {
+    let mut out = Vec::new();
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return out;
+    };
+    for e in rd.flatten() {
+        let p = e.path();
+        if !p.is_dir() {
+            continue;
+        }
+        let name = e.file_name().to_string_lossy().to_string();
+        let index = p.join("index.docbook");
+        let mut files = 0usize;
+        if let Ok(inner) = std::fs::read_dir(&p) {
+            files = inner.flatten().count();
+        }
+        let title = std::fs::read_to_string(&index)
+            .ok()
+            .and_then(|t| extract_title(&t));
+        out.push(HelpPkg {
+            name,
+            locale: locale.to_string(),
+            has_index: index.is_file(),
+            title,
+            files,
+        });
+    }
+    out.sort_by(|a, b| a.name.cmp(&b.name));
+    out
 }
 
-impl ArchHelp {
-    pub fn new(name: impl Into<String>) -> Self {
-        Self {
-            name: name.into(),
-            helps: BTreeMap::new(),
-            events: BTreeMap::new(),
+/// Scan all locale dirs under a help root.
+pub fn scan_help_root(root: &Path) -> Vec<HelpPkg> {
+    let mut out = Vec::new();
+    let Ok(rd) = std::fs::read_dir(root) else {
+        return out;
+    };
+    for e in rd.flatten() {
+        let p = e.path();
+        if !p.is_dir() {
+            continue;
         }
+        let loc = e.file_name().to_string_lossy().to_string();
+        out.extend(scan_locale(&p, &loc));
     }
+    out
+}
 
-    pub fn add_help(&mut self, item: Help) -> Result<(), ArchHelpError> {
-        if item.name.trim().is_empty() {
-            return Err(ArchHelpError::EmptyHelpName);
-        }
-        let id = item.id.clone();
-        if self.helps.contains_key(&id) {
-            return Err(ArchHelpError::DuplicateHelp(id.clone()));
-        }
-        self.helps.insert(id, item);
-        Ok(())
+/// Per-locale package counts.
+pub fn locale_coverage(pkgs: &[HelpPkg]) -> BTreeMap<String, usize> {
+    let mut m = BTreeMap::new();
+    for p in pkgs {
+        *m.entry(p.locale.clone()).or_insert(0) += 1;
     }
+    m
+}
 
-    pub fn help_count(&self) -> usize {
-        self.helps.len()
-    }
+/// Packages missing index.docbook.
+pub fn missing_index(pkgs: &[HelpPkg]) -> Vec<&HelpPkg> {
+    pkgs.iter().filter(|p| !p.has_index).collect()
+}
 
-    pub fn get_help(&self, id: &str) -> Option<&Help> {
-        self.helps.get(id)
-    }
+/// Count man pages in a section dir (e.g. man1).
+pub fn count_man_section(dir: &Path) -> usize {
+    std::fs::read_dir(dir)
+        .map(|rd| rd.flatten().count())
+        .unwrap_or(0)
+}
 
-    pub fn add_event(&mut self, event: Event) -> Result<(), ArchHelpError> {
-        if event.subject.trim().is_empty() {
-            return Err(ArchHelpError::EmptyEventSubject);
-        }
-        self.events.insert(event.id.clone(), event);
-        Ok(())
-    }
-
-    pub fn event_count(&self) -> usize {
-        self.events.len()
-    }
-
-    pub fn get_event(&self, id: &str) -> Option<&Event> {
-        self.events.get(id)
-    }
-    /// Iterate all items in deterministic (id-sorted) order.
-    pub fn helps(&self) -> impl Iterator<Item = &Help> {
-        self.helps.values()
-    }
-
-    /// Iterate all events in deterministic (id-sorted) order.
-    pub fn events(&self) -> impl Iterator<Item = &Event> {
-        self.events.values()
-    }
-
-    /// Persist items and events to `path` in a tab-separated text format.
-    /// Field tabs/newlines are flattened to spaces on write.
-    pub fn save_to(&self, path: &std::path::Path) -> std::io::Result<()> {
-        let flat = |s: &str| s.replace(['\t', '\n', '\r'], " ");
-        let mut out = String::new();
-        for it in self.helps.values() {
-            out.push_str(&format!(
-                "M\t{}\t{}\t{}\t{}\n",
-                flat(&it.id),
-                flat(&it.name),
-                flat(&it.kind),
-                flat(&it.detail)
-            ));
-        }
-        for e in self.events.values() {
-            out.push_str(&format!(
-                "E\t{}\t{}\t{}\t{}\n",
-                flat(&e.id),
-                flat(&e.subject),
-                flat(&e.detail),
-                e.timestamp
-            ));
-        }
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::write(path, out)
-    }
-
-    /// Load items and events previously written by `save_to`.
-    /// Missing files yield an empty store; malformed lines are rejected.
-    pub fn load_from(path: &std::path::Path) -> Result<Self, ArchHelpError> {
-        let mut store = Self::new("default");
-        let text = match std::fs::read_to_string(path) {
-            Ok(t) => t,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(store),
-            Err(e) => return Err(ArchHelpError::Io(e)),
-        };
-        for (lineno, line) in text.lines().enumerate() {
-            let bad = || ArchHelpError::CorruptLine(lineno + 1);
-            let fields: Vec<&str> = line.split('\t').collect();
-            match fields.as_slice() {
-                ["M", id, name, kind, detail] => {
-                    store
-                        .add_help(Help {
-                            id: (*id).into(),
-                            name: (*name).into(),
-                            kind: (*kind).into(),
-                            detail: (*detail).into(),
-                        })
-                        .map_err(|_| bad())?;
-                }
-                ["E", id, subject, detail, ts] => {
-                    let timestamp = ts.parse::<u64>().map_err(|_| bad())?;
-                    store
-                        .add_event(Event {
-                            id: (*id).into(),
-                            subject: (*subject).into(),
-                            detail: (*detail).into(),
-                            timestamp,
-                        })
-                        .map_err(|_| bad())?;
-                }
-                _ => return Err(bad()),
-            }
-        }
-        Ok(store)
-    }
+/// Live full inventory.
+pub fn live_inventory() -> (Vec<HelpPkg>, BTreeMap<String, usize>) {
+    let pkgs = scan_help_root(Path::new("/usr/share/help"));
+    let cov = locale_coverage(&pkgs);
+    (pkgs, cov)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
-    fn sample_help(id: &str, name: &str) -> Help {
-        Help {
-            id: id.into(),
-            name: name.into(),
-            kind: "default".into(),
-            detail: String::new(),
-        }
+    #[test]
+    fn extract_title_works() {
+        let x = "<?xml version=\"1.0\"?>\n<article>\n<title>Disk Usage Analyzer</title>\n<sect1>...</sect1>\n";
+        assert_eq!(extract_title(x), Some("Disk Usage Analyzer".into()));
     }
 
     #[test]
-    fn test_create() {
-        let m = ArchHelp::new("ArchHelp");
-        assert_eq!(m.name, "ArchHelp");
-        assert_eq!(m.help_count(), 0);
-        assert_eq!(m.event_count(), 0);
+    fn scan_fixture() {
+        let d = std::env::temp_dir().join(format!("help-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        let pkg = d.join("mypkg");
+        fs::create_dir_all(&pkg).unwrap();
+        fs::write(
+            pkg.join("index.docbook"),
+            "<article><title>My Help</title></article>",
+        )
+        .unwrap();
+        fs::write(pkg.join("legal.xml"), "<simplesect/>").unwrap();
+        let v = scan_locale(&d, "en");
+        assert_eq!(v.len(), 1);
+        assert!(v[0].has_index);
+        assert_eq!(v[0].title.as_deref(), Some("My Help"));
+        assert_eq!(v[0].files, 2);
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]
-    fn test_add_help() {
-        let mut m = ArchHelp::new("ArchHelp");
-        m.add_help(sample_help("a1", "Alpha")).unwrap();
-        assert_eq!(m.help_count(), 1);
-        assert!(m.get_help("a1").is_some());
-    }
-
-    #[test]
-    fn test_empty_name_rejected() {
-        let mut m = ArchHelp::new("ArchHelp");
-        assert!(m.add_help(sample_help("x", "   ")).is_err());
-    }
-
-    #[test]
-    fn test_duplicate_rejected() {
-        let mut m = ArchHelp::new("ArchHelp");
-        m.add_help(sample_help("x", "One")).unwrap();
-        assert!(m.add_help(sample_help("x", "Two")).is_err());
-    }
-
-    #[test]
-    fn test_event_validation() {
-        let mut m = ArchHelp::new("ArchHelp");
-        let bad = Event {
-            id: "e1".into(),
-            subject: "".into(),
-            detail: String::new(),
-            timestamp: 0,
-        };
-        assert!(m.add_event(bad).is_err());
-        let good = Event {
-            id: "e1".into(),
-            subject: "boot".into(),
-            detail: String::new(),
-            timestamp: 1,
-        };
-        m.add_event(good).unwrap();
-        assert_eq!(m.event_count(), 1);
+    fn coverage_map() {
+        let pkgs = vec![
+            HelpPkg {
+                name: "a".into(),
+                locale: "en".into(),
+                has_index: true,
+                title: None,
+                files: 1,
+            },
+            HelpPkg {
+                name: "b".into(),
+                locale: "en".into(),
+                has_index: false,
+                title: None,
+                files: 1,
+            },
+            HelpPkg {
+                name: "c".into(),
+                locale: "fr".into(),
+                has_index: true,
+                title: None,
+                files: 1,
+            },
+        ];
+        let cov = locale_coverage(&pkgs);
+        assert_eq!(cov.get("en"), Some(&2));
+        assert_eq!(cov.get("fr"), Some(&1));
+        assert_eq!(missing_index(&pkgs).len(), 1);
     }
 }
