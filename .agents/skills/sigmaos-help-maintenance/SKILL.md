@@ -1,6 +1,6 @@
 ---
 name: sigmaos-help-maintenance
-description: Maintain SigmaOS-help (system): Help center for SigmaOS SigmaOS-native component
+description: "Maintain SigmaOS-help (system): Help center for SigmaOS SigmaOS-native component"
 ---
 
 # SigmaOS-help Maintenance & Parity Skill
