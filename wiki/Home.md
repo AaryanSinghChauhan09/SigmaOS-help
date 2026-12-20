@@ -1,6 +1,6 @@
 # SigmaOS-help
 
-Help center for SigmaOS SigmaOS-native component
+SigmaOS-help — system help-content index.
 
 ## Overview
 
