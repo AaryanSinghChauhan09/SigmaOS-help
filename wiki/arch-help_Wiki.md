@@ -1,10 +1,10 @@
 # SigmaOS-help Component Wiki
 
-Help center for SigmaOS SigmaOS-native component
+SigmaOS-help — system help-content index
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `SigmaOS-help`, `sigmaos-help`
 - **Depends on:** SigmaOS-system
 - **Maturity:** Implemented
 - **Language:** rust
