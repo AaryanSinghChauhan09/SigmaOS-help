@@ -7,17 +7,17 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-help
-- **Description:** Help center for SigmaOS SigmaOS-native component
+- **Description:** SigmaOS-help — system help-content index
 - **Implementation:** Rust crate — 2 source file(s), ~194 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 3
-- **Last commit:** docs: fix AGENTS.md title component name (2026-12-20)
-- **Working tree:** clean
+- **Last commit:** docs(wiki): remove stray .bak migration artifacts (2026-12-20)
+- **Working tree:** 1 uncommitted change(s)
 
 ## Connection status
 
 - **Origin:** https://github.com/AaryanSinghChauhan09/SigmaOS-help.git
-- **Unpushed commits:** 0
+- **Unpushed commits:** 3
 - **Registry:** declared in COMPONENTS.toml
 - **Interconnect:** `tools-sigmaos.sh` present
 - **Provides:** component
