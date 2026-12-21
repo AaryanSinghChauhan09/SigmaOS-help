@@ -4,7 +4,7 @@ SigmaOS-help — system help-content index.
 
 ## Overview
 
-`SigmaOS-help` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-help` — SigmaOS-help — system help-content index. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
