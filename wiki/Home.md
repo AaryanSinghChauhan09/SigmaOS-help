@@ -1,10 +1,10 @@
 # SigmaOS-help
 
-SigmaOS-help — system help-content index.
+System help-content index.
 
 ## Overview
 
-`SigmaOS-help` — SigmaOS-help — system help-content index. It follows the fleet-wide
+`SigmaOS-help` — System help-content index. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 

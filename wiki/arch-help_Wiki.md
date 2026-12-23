@@ -1,6 +1,6 @@
 # SigmaOS-help Component Wiki
 
-SigmaOS-help — system help-content index
+System help-content index
 
 ## Component contract
 

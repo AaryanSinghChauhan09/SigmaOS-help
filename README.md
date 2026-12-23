@@ -1,6 +1,6 @@
 # SigmaOS-help
 
-- **Description:** SigmaOS-help — system help-content index
+- **Description:** System help-content index
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~194 non-empty LOC
 - **Tests:** `tests/` present

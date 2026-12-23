@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** SigmaOS-help — system help-content index
+- **Description:** System help-content index
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-help` · Version `0.1.0` · Kind `support_system` · Category `System Services`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
